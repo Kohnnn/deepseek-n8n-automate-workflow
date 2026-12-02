@@ -29,6 +29,46 @@ Start with one writer. Add workers only for disjoint changes or independent expe
 
 The base above is an inspection snapshot, not a permanent working branch. Refresh the actual target branch, current issues, incumbent worker and applicable nested instructions before editing. Preserve unrelated changes and upstream/fork boundaries.
 
+### Upstream-first n8n changes
+
+Before changing workflow nodes, Compose, or backups, compare the fork's
+implementation with upstream. Use the [starter kit workflow](https://github.com/n8n-io/self-hosted-ai-starter-kit/blob/662bd8892476b41d9084417a569cc84013354674/n8n/demo-data/workflows/srOnR8PAY3u4RSwb.json)
+and [starter kit Compose file](https://github.com/n8n-io/self-hosted-ai-starter-kit/blob/662bd8892476b41d9084417a569cc84013354674/docker-compose.yml) as references, not replacements.
+
+- **Workflow nodes:** Inspect the [Local RAG workflow](n8n/backup/workflows/Local_RAG_AI_Agent_n8n_Workflow.json)
+  and its [Open WebUI caller](n8n_pipe.py). Read [n8n node versioning](https://docs.n8n.io/connect/create-nodes/build-your-node/reference/versioning)
+  and inspect the affected node definitions for the intended n8n release; a
+  `latest` tag is not a compatibility baseline. Preserve supported `type` and
+  `typeVersion` pairs, credential references, and `main`/`ai_*` connections.
+  Keep the caller's `chatInput` and `sessionId` request fields and expected
+  `output` response compatible. Document a migration before changing a contract.
+- **Compose:** Compare [docker-compose.yml](docker-compose.yml),
+  [docker-composebackup.yml](docker-composebackup.yml), and [.env.example](.env.example)
+  with [n8n queue mode](https://docs.n8n.io/hosting/scaling/queue-mode/) and the
+  Compose rules for [interpolation](https://docs.docker.com/reference/compose-file/interpolation/),
+  [dependency conditions](https://docs.docker.com/reference/compose-file/workload-spec/#depends_on),
+  and [bind mounts](https://docs.docker.com/engine/storage/bind-mounts/).
+  Preserve the Postgres/Redis wiring and shared encryption-key configuration of
+  `n8n_main` and `n8n_worker_1`, their dependency conditions, and the host and
+  container paths for persisted data unless an explicit migration covers them.
+- **Backups and restore:** Read the [backup guide](WORKFLOW_BACKUP_README.md),
+  the [Bash](backup_n8n_workflows.sh) and [PowerShell](backup_n8n_workflows.ps1)
+  exporters, and `n8n_backup` in both Compose files. Workflow JSON is not an
+  instance backup. The configured [`pg_dump -Fc`](https://www.postgresql.org/docs/16/app-pgdump.html)
+  writes a single-database archive for `pg_restore` despite the `.sql` suffix.
+  A [full n8n restore plan](https://docs.n8n.io/deploy/host-n8n/keep-n8n-running/backup-and-restore/)
+  must also account for `.n8n`, separately mounted data such as binary data,
+  and the matching credential encryption key. Keep key values out of evidence.
+  A mount or backup setting is not proof of successful recovery.
+
+Require one independent offline check of the exact candidate. Record the base,
+candidate commit or diff SHA-256, check method, and result. Cite local file and
+line anchors and the reviewed upstream revision or docs section for each claim.
+Verify relative links against the candidate tree, public URLs and anchors
+against the inspected references, and whitespace in the diff. Mark anything
+unverified; do not start services, import workflows, or run backups or restores
+for this source-only check.
+
 ## Execution logic
 
 1. **Recover context.** Read the current issue, work order and last evidence-backed handoff. Keep useful work and the active worker. Record source commit, unresolved criteria and the next action; avoid repeating completed investigation.
